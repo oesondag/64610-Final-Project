@@ -1,6 +1,20 @@
 # Cross-lingual counterfactual transfer: shared pipeline
 
-> **In this repo:** code, datasets and notebooks only. Trained LoRA adapters (`adapters/`, ~70 MB each) and run outputs (`results/`) are kept on Google Drive / Dropbox, not in git. To use Rohan's checkpoints, `notebooks/run_rohan.ipynb` downloads them from the Dropbox link in the top-level README if `adapters/rohan/` is missing. The notebooks expect this folder in Google Drive at `MyDrive/64610` (change `PROJECT_DIR` otherwise).
+> **In this repo:** code, datasets, notebooks, and the outputs of the two final runs (`results/rohan_fewshot`, `results/alignment_fewshot`). Trained LoRA adapters (`adapters/`, ~70 MB each) and the older runs are kept on Google Drive / Dropbox, not in git. To use Rohan's checkpoints, `notebooks/run_rohan.ipynb` downloads them from the Dropbox link in the top-level README if `adapters/rohan/` is missing. The notebooks expect this folder in Google Drive at `MyDrive/64610` (change `PROJECT_DIR` otherwise).
+
+## Final analysis (what the report uses)
+
+All of it scores Rohan's checkpoints A/B/C (base, round 1, round 2) with the three-example ("few-shot") prompt. The bare `Q: …\nA:` prompt badly understates transfer, so don't use it for results.
+
+| Step | Notebook | Needs | Writes |
+|---|---|---|---|
+| Logit lens + accuracy | `notebooks/run_rohan.ipynb` (`STYLE = "fewshot"`, the default) | GPU, a few minutes | `results/rohan_fewshot/`: `accuracy.csv`, `lens.csv`, `status.csv`, `patch_cases.csv`, `run_info.json` |
+| Alignment gap (Sophie's analysis, few-shot prompt) | `notebooks/4610_crosslingual_extended_fewshot.ipynb` | GPU | `results/alignment_fewshot/` |
+| Report figures | `notebooks/report_figures.ipynb` | no GPU; reads the two folders above | `results/rohan_fewshot/figures/` (PNG + PDF) |
+
+Both result folders are committed, so `report_figures.ipynb` runs without a GPU or adapters. Main findings: the update shows up in the lens only at layers 22–28 (of 28); transfer is strongest to Chinese, then French, then Finnish; the alignment gap peaks at layer 24. The rise in the gap during training comes from different-fact pairs drifting apart, not from same-fact pairs getting closer. Margins under about ±0.15 are bf16 ties.
+
+Activation patching (`xling/patching.py`, `notebooks/run_patching.ipynb`) is Rohan's from here on. Its checks pass on Qwen3-0.6B on CPU, but it has not been run on the real model. Its cases come from `results/rohan_fewshot/patch_cases.csv`.
 
 Code for measuring retrieval accuracy and running the logit lens on knowledge updates, built so the dataset, the fine-tuned adapters, and activation patching can be dropped in without code changes.
 
@@ -34,8 +48,14 @@ data/
   make_toy_facts.py                 writes toy_facts.jsonl (5 counterfactual demo facts)
   toy_facts.jsonl
 notebooks/
-  run_pipeline.ipynb  Colab, GPU: validate → (toy adapter) → evaluate → tables
-  report_figures.ipynb Colab, no GPU: tables → figures
+  run_rohan.ipynb     Colab, GPU: logit lens + accuracy on Rohan's checkpoints (final run)
+  4610_crosslingual_extended_fewshot.ipynb  Colab, GPU: Sophie's alignment analysis, few-shot prompt
+  report_figures.ipynb Colab, no GPU: tables → report figures
+  run_pipeline.ipynb  Colab, GPU: validate → (stand-in adapter) → evaluate → tables
+  run_patching.ipynb  Colab, GPU: activation patching (Rohan's from here on)
+results/
+  rohan_fewshot/      final lens run: accuracy/lens/status/patch_cases CSVs + figures/
+  alignment_fewshot/  final alignment-gap run: CSVs + figures
 tests/check_pipeline.py  sanity checks (lens = real output, batching, metrics)
 logit_lens_demo.ipynb    the original single-notebook demo
 ```
@@ -66,7 +86,7 @@ adapters/rohan/round1, round2   his *_best_adapter weights + meta.json (round2 i
 data/rohan_pilot_v6.2.json      the 43-fact dataset his run used (Minea's v6.2 minus 7 flagged items)
 data/convert_rohan.py           -> data/rohan_facts_qa.jsonl (his exact "Q: …\nA:" prompts) or _fewshot.jsonl
 data/rohan_reference/           his per-checkpoint answer scores, for the reproduction check
-results/rohan_qa/               what the notebook writes
+results/rohan_fewshot/          what the notebook writes (STYLE = "fewshot"; "qa" writes results/rohan_qa, not in git)
 ```
 
 Additions to the shared code that this run uses (the stand-in pipeline also works with them):
