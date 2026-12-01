@@ -25,6 +25,12 @@ data/
   fictional_v6.2.json               corrected dataset, same format as v6.1 plus old_answer/aliases
   convert_fictional.py              fictional_v6.2.json -> fictional_facts.jsonl
   fictional_facts.jsonl             what the pipeline reads (50 facts)
+  raw/fictional_v6.2_draft3_original.txt  the team's v6.2 draft (50 items, with review comments), unchanged
+  new_facts_v7.py                   250 new facts: 50 relation templates x 5 entities, in en/fr/zh/fi
+  make_fictional_v7.py              draft + new facts -> fictional_v7.json (300 items; fixes listed in "changes")
+  check_v7.py                       checks v7 with the Qwen3 tokenizer: old/new answers never share a first token, no answer in a question or name
+  fictional_v7.json                 300-item dataset, v6.2 format (+ "relation" on items 51-300)
+  fictional_v7_facts.jsonl          convert_fictional.py --in fictional_v7.json (300 facts)
   make_toy_facts.py                 writes toy_facts.jsonl (5 counterfactual demo facts)
   toy_facts.jsonl
 notebooks/
